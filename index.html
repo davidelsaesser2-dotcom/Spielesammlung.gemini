@@ -1,0 +1,459 @@
+```html
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spielesammlung</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: '#090d16',
+            panel: '#111827',
+            card: '#151f32',
+            borderSubtle: 'rgba(148, 163, 184, 0.14)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Grundlegende Styles und sanfte Scrollbars für das dunkle Arcade-Design */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b101d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27354f;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4f75;
+    }
+    .game-card {
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(99, 102, 241, 0.5);
+      box-shadow: 0 16px 32px -12px rgba(15, 23, 42, 0.9);
+    }
+    .chess-piece {
+      user-select: none;
+      line-height: 1;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45));
+    }
+    .tile-pop {
+      animation: tilePop 0.16s ease-out;
+    }
+    @keyframes tilePop {
+      0% { transform: scale(0.84); opacity: 0.6; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface text-slate-100 flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Kopfleiste -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-surface/85 border-b border-borderSubtle">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          id="brandHomeBtn"
+          type="button"
+          class="flex items-center gap-3 text-left group focus:outline-none"
+          title="Zur Spielesammlung"
+        >
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+            <span class="text-lg">🕹️</span>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">Spielesammlung</h1>
+            <p class="text-[11px] sm:text-xs text-slate-400 hidden sm:block">Lokale Arcade-Box · HTML, Canvas &amp; Erweiterbar</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <button
+          id="generateCodeBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-panel hover:bg-slate-800 text-slate-200 border border-borderSubtle transition flex items-center gap-1.5"
+        >
+          <span>🧩</span>
+          <span class="hidden md:inline">Neuen Code generieren</span>
+          <span class="md:hidden">Code</span>
+        </button>
+
+        <button
+          id="downloadAppBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 transition flex items-center gap-1.5"
+        >
+          <span>⬇️</span>
+          <span class="hidden sm:inline">App herunterladen (.html)</span>
+          <span class="sm:hidden">Download</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Benachrichtigungsleiste (ersetzt alert()) -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-2 sm:px-0"></div>
+
+  <!-- Hauptinhalt -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Ansicht 1: Sammlung -->
+    <section id="libraryView" class="space-y-6">
+      <div class="rounded-2xl bg-gradient-to-r from-panel via-card to-panel border border-borderSubtle p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div class="space-y-1.5 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-xs font-semibold">
+            <span>⚡</span>
+            <span id="gameCountBadge">5 Spiele bereit</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Deine persönliche Spielesammlung</h2>
+          <p class="text-sm sm:text-base text-slate-300/90 leading-relaxed">
+            Starte sofort Schach, Flappy Bird, Mario, Snake oder 2048. Füge über das kleine <strong class="text-white">+</strong> unten rechts eigene Spiele per Code hinzu und lade die gesamte App jederzeit als <code class="px-1.5 py-0.5 rounded bg-slate-800 text-indigo-300 text-xs">.html</code> herunter.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            id="openAddModalHeroBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition flex items-center gap-2"
+          >
+            <span>➕</span>
+            <span>Spiel per Code hinzufügen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Spielkarten-Raster -->
+      <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- Ansicht 2: Aktives Spiel -->
+    <section id="gameStageView" class="hidden space-y-4">
+      <!-- Spiel-Kopfzeile -->
+      <div class="rounded-2xl bg-panel border border-borderSubtle p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button
+            id="backToLibraryBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition flex items-center gap-1.5 shrink-0"
+          >
+            <span>←</span>
+            <span>Zur Sammlung</span>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="activeGameIcon" class="text-xl">🎮</span>
+              <h2 id="activeGameTitle" class="text-lg sm:text-xl font-bold text-white truncate">Spieltitel</h2>
+            </div>
+            <p id="activeGameSubtitle" class="text-xs text-slate-400 truncate">Status &amp; Steuerung</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div id="activeGameStats" class="px-3 py-1.5 rounded-xl bg-surface border border-borderSubtle text-xs sm:text-sm font-semibold text-slate-200">
+            Status: Bereit
+          </div>
+          <button
+            id="restartGameBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5"
+          >
+            <span>↻</span>
+            <span>Neustart</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Spiel-Bühne -->
+      <div class="rounded-2xl bg-panel border border-borderSubtle p-3 sm:p-5 flex flex-col items-center justify-center min-h-[440px]">
+        <div id="gameMountRoot" class="w-full flex flex-col items-center justify-center"></div>
+      </div>
+
+      <!-- Steuerungshinweise -->
+      <div class="rounded-2xl bg-panel/80 border border-borderSubtle p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm text-slate-300">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold">Steuerung</span>
+          <span id="activeGameControls">Tastatur &amp; Touch</span>
+        </div>
+        <div id="activeGameExtraHint" class="text-slate-400 text-xs">
+          Fortschritte und Highscores werden lokal im Browser gespeichert.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Kleines Plus-Symbol (+) unten rechts -->
+  <button
+    id="fabAddGameBtn"
+    type="button"
+    title="Neues Spiel per Code hinzufügen"
+    aria-label="Neues Spiel per Code hinzufügen"
+    class="fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-indigo-600/90 hover:bg-indigo-500 active:scale-95 text-white border border-indigo-300/30 shadow-lg shadow-indigo-950/70 backdrop-blur-md flex items-center justify-center text-xl font-bold transition"
+  >
+    +
+  </button>
+
+  <!-- Modal: Neues Spiel per Code hinzufügen -->
+  <div id="addGameModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-panel border border-borderSubtle shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-borderSubtle flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-white">Neues Spiel per Code hinzufügen</h3>
+          <p class="text-xs text-slate-400">Füge ein JavaScript-Modul mit <code class="text-indigo-300">mount(container, api)</code> oder eigenes HTML/JS ein.</p>
+        </div>
+        <button id="closeAddModalBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="addGameForm" class="p-5 space-y-4 overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="newGameName" class="block text-xs font-semibold text-slate-300 mb-1.5">Spielname *</label>
+            <input
+              id="newGameName"
+              type="text"
+              required
+              placeholder="z. B. Neon Pong"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-borderSubtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label for="newGameIcon" class="block text-xs font-semibold text-slate-300 mb-1.5">Symbol (Emoji)</label>
+            <input
+              id="newGameIcon"
+              type="text"
+              maxlength="4"
+              value="👾"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-borderSubtle text-sm text-white focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="newGameDesc" class="block text-xs font-semibold text-slate-300 mb-1.5">Kurzbeschreibung</label>
+          <input
+            id="newGameDesc"
+            type="text"
+            placeholder="Kurze Beschreibung für die Spielesammlung..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-borderSubtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label for="newGameControlsInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Steuerungshinweis</label>
+          <input
+            id="newGameControlsInput"
+            type="text"
+            placeholder="z. B. Pfeiltasten oder Maus / Touch"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-borderSubtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="newGameCode" class="block text-xs font-semibold text-slate-300">Spielcode (JS mit <code class="text-indigo-300">mount(container, api)</code> oder HTML)</label>
+            <button
+              id="insertSampleCodeBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-400/30 transition"
+            >
+              Beispiel-Code einfügen
+            </button>
+          </div>
+          <textarea
+            id="newGameCode"
+            rows="11"
+            required
+            spellcheck="false"
+            placeholder="Hier deinen Spielcode einfügen..."
+            class="w-full px-3.5 py-3 rounded-xl bg-surface border border-borderSubtle font-mono text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+          ></textarea>
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-end gap-2.5 border-t border-borderSubtle">
+          <button
+            id="cancelAddModalBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+          >
+            Abbrechen
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition"
+          >
+            In Sammlung speichern
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Code-Vorlage generieren & kopieren -->
+  <div id="generatorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-panel border border-borderSubtle shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-borderSubtle flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-white">Neuen Spiel-Code generieren</h3>
+          <p class="text-xs text-slate-400">Kopiere diese Vorlage, lasse sie erweitern und füge sie über <strong class="text-white">+</strong> ein.</p>
+        </div>
+        <button id="closeGeneratorModalBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="genGameTitle" class="block text-xs font-semibold text-slate-300 mb-1">Gewünschter Spieltitel</label>
+            <input
+              id="genGameTitle"
+              type="text"
+              value="Sternen-Klicker"
+              class="w-full px-3 py-2 rounded-xl bg-surface border border-borderSubtle text-sm text-white focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label for="genGameType" class="block text-xs font-semibold text-slate-300 mb-1">Vorlagen-Typ</label>
+            <select
+              id="genGameType"
+              class="w-full px-3 py-2 rounded-xl bg-surface border border-borderSubtle text-sm text-white focus:outline-none focus:border-indigo-500"
+            >
+              <option value="canvas">Canvas-Spiel (mit Animation-Loop &amp; Steuerung)</option>
+              <option value="interactive">Interaktives Klick-/Punkte-Spiel</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="generatedCodeOutput" class="block text-xs font-semibold text-slate-300 mb-1.5">Generierter Code</label>
+          <textarea
+            id="generatedCodeOutput"
+            rows="12"
+            readonly
+            spellcheck="false"
+            class="w-full px-3.5 py-3 rounded-xl bg-surface border border-borderSubtle font-mono text-xs text-emerald-300 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-borderSubtle">
+          <button
+            id="sendGeneratedToAdderBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+          >
+            In „Hinzufügen“-Dialog übernehmen
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              id="copyGeneratedCodeBtn"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition"
+            >
+              Code kopieren
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. KONFIGURATION & PERSISTENZ (localStorage)
+         ===================================================================== */
+      const STORAGE_KEYS = {
+        CUSTOM_GAMES: 'spielesammlung_custom_games_v1',
+        FLAPPY_BEST: 'spielesammlung_flappy_best_v1',
+        MARIO_BEST: 'spielesammlung_mario_best_v1',
+        SNAKE_BEST: 'spielesammlung_snake_best_v1',
+        GAME2048_BEST: 'spielesammlung_2048_best_v1',
+      };
+
+      function safeGetItem(key, fallback = null) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function safeSetItem(key, value) {
+        try {
+          localStorage.setItem(key, String(value));
+        } catch (err) {
+          // Ignoriert Speicherfehler im eingeschränkten Modus
+        }
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const colorMap = {
+          info: 'bg-slate-800/95 border-indigo-500/40 text-slate-100',
+          success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-100',
+          warn: 'bg-amber-950/95 border-amber-500/40 text-amber-100',
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-200 ${colorMap[type] || colorMap.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* =====================================================================
+         2. SPIEL 1: SCHACH (Vollständige Regeln, Rochade, En Passant,
+            Umwandlung, Schach/Matt/Patt, KI & 2-Spieler-Modus)
+         ===================================================================== */
+      function createChessGame() {
+        // Figuren-Notation: 'wP', 'wR', 'wN', 'wB', 'wQ', 'wK' und 'b...'
+        const UNICODE_PIECES = {
+          wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+          bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟',
+        };
+        const PIECE_VALUES = { P: 100,
